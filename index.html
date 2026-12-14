@@ -198,7 +198,17 @@
   .toast.show{transform:translate(-50%,0)}
 
   @media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
+  .refer{display:grid;grid-template-columns:1fr 1.15fr;gap:20px;align-items:center;padding:20px 24px 24px;border-top:2px dashed var(--choc);background:#FFF0F4;border-radius:0 0 6px 6px}
+  .refer b{display:block;font:900 21px var(--sans);font-stretch:108%;letter-spacing:-.01em}
+  .refer b span{color:var(--frost-deep)}
+  .refer p{font-size:14px;color:var(--choc-soft);margin-top:4px}
+  .refer-link{display:flex;gap:10px}
+  .refer-link input{flex:1;min-width:0;border:2px solid var(--choc);border-radius:6px;background:#fff;padding:10px 12px;font:600 14px var(--mono);color:var(--choc)}
+  .refer-link .btn{padding:10px 16px;font-size:15px;white-space:nowrap}
+  .invite{display:inline-flex;align-items:center;gap:8px;margin-top:14px;padding:6px 12px 6px 6px;border-radius:999px;background:#FFE3EC;border:1px solid var(--frost);font-weight:700;font-size:14px}
+  .invite img{width:24px;height:24px;border-radius:3px;image-rendering:pixelated}
   @media (max-width:880px){
+    .refer{grid-template-columns:1fr}
     .hero{grid-template-columns:1fr;gap:36px;padding:36px 0 44px}
     .amount{font-size:min(13vw,92px)}
     .steps{grid-template-columns:1fr 1fr}
@@ -286,6 +296,7 @@
         <h2>Who's getting paid?</h2>
         <p>Type your Minecraft username. Java names are 3–16 letters, numbers or underscores. Bedrock players, start with a dot, like <code>.Steve</code>.</p>
         <p>Your progress saves on this browser, so you can stop between videos and come back.</p>
+        <div class="invite" id="invite" hidden><img id="inviteHead" alt=""><span id="inviteText">Invited by a friend</span></div>
       </div>
       <form id="gateForm" novalidate>
         <div>
@@ -341,6 +352,10 @@
           <div><strong>Progress saves</strong>Come back later on this browser.</div>
         </div>
       </div>
+      <div class="refer">
+        <div><b>Refer a friend, get <span id="refBonus">+100M</span></b><p id="referText">Every friend who opens your link and finishes video 1 adds 100M to your payout. Their claim message carries your name, so you get paid when they claim.</p></div>
+        <div class="refer-link"><input id="refLink" readonly aria-label="Your invite link"><button class="btn pink" type="button" id="refCopy">Copy link</button></div>
+      </div>
     </div>
   </main>
 
@@ -351,6 +366,7 @@
       <details><summary>Do I have to watch all three?</summary><p>No. Video 1 gets you 234M. Videos 2 and 3 are optional and raise your total to 398M, then 600M.</p></details>
       <details><summary>How do I get the money?</summary><p>When you finish, you get a /msg command with your claim code. Type it on DonutSMP and you'll be paid in-game with /pay. If you watch more videos, send your newest code.</p></details>
       <details><summary>Will anyone ask for my password?</summary><p>Never. Nobody needs your Minecraft password to send you money. Anyone asking is a scammer.</p></details>
+      <details><summary>How does refer-a-friend work?</summary><p id="faqRefer">Copy your invite link from under the video and send it to a friend. When they finish video 1 and send their claim message, it includes your name, and you get an extra 100M. Every friend counts once, and you can't refer yourself.</p></details>
       <details><summary>Is this run by DonutSMP?</summary><p>No. It's paid from the host's own in-game balance and isn't affiliated with DonutSMP or Mojang.</p></details>
     </div>
   </section>
@@ -359,7 +375,7 @@
   <section class="verify" id="verify" hidden>
     <div class="panel">
       <div><label class="lbl" for="vName">Username</label><input id="vName" placeholder="Notch"></div>
-      <div><label class="lbl" for="vCode">Claim code</label><input id="vCode" placeholder="DNT-600M-XXXXXX"></div>
+      <div><label class="lbl" for="vCode">Their message or code</label><input id="vCode" placeholder="DNT-600M-XXXXXX ref:Steve"></div>
       <button class="btn" id="vBtn" type="button">Check</button>
       <div class="verify-out" id="vOut"></div>
     </div>
@@ -401,7 +417,8 @@
 const CONFIG = {
   host: "Melffer",                        // your DonutSMP username: players /msg you their code
   videos: ["pZT9sxIoYHk", "Uel6GOccrVA", "G1IvIl5jD-0"], 
-  payouts: ["234M", "398M", "600M"],              // total paid after video 1, 2, 3
+  payouts: ["234M", "398M", "600M"],
+  referralBonus: "100M",                    // paid to the inviter for each friend who finishes video 1              // total paid after video 1, 2, 3
   requiredCoverage: 0.97,                   // 97% of each video must be watched
   secret: "b4pYFQKQGa0K71E1rzdzBw2Z" // makes claim codes; change before going live, keep private
 };
@@ -422,7 +439,7 @@ const pay = n => CONFIG.payouts[n - 1];
 $("hostEyebrow").textContent = "hosted by " + CONFIG.host;
 $("brandName").textContent = CONFIG.host + "'s Money Drop";
 $("footHost").textContent = "Payouts by " + CONFIG.host;
-$("tickerTrack").innerHTML = "<b>WATCH 1 · GET 234M</b><b><i>●</i></b><b>WATCH 2 · GET 398M</b><b><i>●</i></b><b>WATCH 3 · GET 600M</b><b><i>●</i></b><b>EVERYONE GETS PAID</b><b><i>●</i></b>".repeat(6);
+$("tickerTrack").innerHTML = "<b>WATCH 1 · GET 234M</b><b><i>●</i></b><b>WATCH 2 · GET 398M</b><b><i>●</i></b><b>WATCH 3 · GET 600M</b><b><i>●</i></b><b>REFER A FRIEND · +" + CONFIG.referralBonus + "</b><b><i>●</i></b><b>EVERYONE GETS PAID</b><b><i>●</i></b>".repeat(5);
 
 let toastT;
 function toast(msg){ const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), 2600); }
@@ -435,7 +452,30 @@ function hash(str){ let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
   h1 = Math.imul(h1 ^ (h1>>>16), 2246822507) ^ Math.imul(h2 ^ (h2>>>13), 3266489909);
   h2 = Math.imul(h2 ^ (h2>>>16), 2246822507) ^ Math.imul(h1 ^ (h1>>>13), 3266489909);
   return 4294967296 * (2097151 & h2) + (h1>>>0); }
-const claimCode = (name, tier) => "DNT-" + pay(tier) + "-" + hash(name.toLowerCase() + "|" + tier + "|" + CONFIG.videos.join(",") + "|" + CONFIG.secret).toString(36).toUpperCase().padStart(6,"0").slice(-6);
+// video orders used before; codes made back then must still verify
+const PAST_VIDEO_SETS = [["Uel6GOccrVA", "pZT9sxIoYHk", "G1IvIl5jD-0"]];
+const codeHash = (name, tier, ref, videos) => hash(name.toLowerCase() + "|" + tier + "|" + videos.join(",") + "|" + CONFIG.secret + (ref ? "|ref:" + ref.toLowerCase() : "")).toString(36).toUpperCase().padStart(6,"0").slice(-6);
+const claimCode = (name, tier, ref) => "DNT-" + pay(tier) + "-" + codeHash(name, tier, ref, CONFIG.videos);
+
+/* ---------- referrals ---------- */
+const urlRef = (new URLSearchParams(location.search).get("ref") || "").trim();
+if (NAME_RE.test(urlRef) && !store.get("drop:ref")) store.set("drop:ref", urlRef);
+const getRef = () => { const r = store.get("drop:ref"); return r && NAME_RE.test(r) && (!user || r.toLowerCase() !== user.toLowerCase()) ? r : ""; };
+(function showInvite(){
+  const r = store.get("drop:ref");
+  if (!r || !NAME_RE.test(r)) return;
+  $("invite").hidden = false;
+  $("inviteHead").src = headUrl(r, 48);
+  $("inviteText").textContent = "Invited by " + r;
+})();
+const inviteLink = () => location.origin + location.pathname + "?ref=" + encodeURIComponent(user || "");
+$("refBonus").textContent = "+" + CONFIG.referralBonus;
+$("referText").textContent = "Every friend who opens your link and finishes video 1 adds " + CONFIG.referralBonus + " to your payout. Their claim message carries your name, so you get paid when they claim.";
+$("refCopy").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText(inviteLink()); $("refCopy").textContent = "Copied"; toast("Invite link copied. Send it to a friend."); }
+  catch(e){ $("refLink").select(); $("refCopy").textContent = "Select it"; }
+  setTimeout(() => $("refCopy").textContent = "Copy link", 1800);
+});
 
 /* ---------- username ---------- */
 const ign = $("ign"), startBtn = $("startBtn");
@@ -487,6 +527,7 @@ $("gateForm").addEventListener("submit", async e => {
 function openWatch(){
   show("watchPanel");
   $("whoName").textContent = user;
+  $("refLink").value = inviteLink();
   $("whoHead").src = headUrl(user, 88);
   const done = tiersDone();
   loadVideo(Math.min(done, CONFIG.videos.length - 1));
@@ -655,7 +696,8 @@ function showDone(n){
   $("doneName").textContent = user;
   $("doneHead").src = headUrl(user, 144);
   $("doneTotal").textContent = "$" + pay(n);
-  $("doneCmd").textContent = "/msg " + CONFIG.host + " " + claimCode(user, n);
+  const ref = getRef();
+  $("doneCmd").textContent = "/msg " + CONFIG.host + " " + claimCode(user, n, ref) + (ref ? " ref:" + ref : "");
   $("upsell").hidden = last;
   if (!last){
     $("upsellTitle").textContent = (n === 1 ? "Boost it to " : "Max it out at ") + pay(n + 1);
@@ -685,10 +727,27 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") closeModal()
 if (new URLSearchParams(location.search).has("verify")){
   $("verify").hidden = false;
   $("vBtn").addEventListener("click", () => {
-    const n = $("vName").value.trim(), c = $("vCode").value.trim().toUpperCase();
-    const tier = [3,2,1].find(t => n && c === claimCode(n, t));
-    $("vOut").textContent = tier ? "✓ Valid. Pay " + n + " " + pay(tier) + " (" + tier + " video" + (tier > 1 ? "s" : "") + ")" : "✗ Doesn't match that username";
-    $("vOut").style.color = tier ? "var(--mint)" : "var(--frost-deep)";
+    const n = $("vName").value.trim().replace(/^@/, ""), msg = $("vCode").value;
+    const m = msg.match(/DNT-[0-9A-Z]+-([0-9A-Z]{6})/i);
+    const rm = msg.match(/ref:\s*(\.?[A-Za-z0-9_]{3,16})/i);
+    const ref = rm && rm[1].toLowerCase() !== n.toLowerCase() ? rm[1] : "";
+    let tier = 0, old = false;
+    if (n && m){
+      const suffix = m[1].toUpperCase();
+      const sets = [CONFIG.videos].concat(PAST_VIDEO_SETS);
+      outer: for (const t of [3,2,1]) for (let k = 0; k < sets.length; k++)
+        if (suffix === codeHash(n, t, ref, sets[k])){ tier = t; old = k > 0; break outer; }
+    }
+    if (!tier){
+      $("vOut").textContent = !m ? "✗ No DNT- code found in that text" : "✗ Doesn't match that username" + (rm ? " (check the ref name too)" : "");
+      $("vOut").style.color = "var(--frost-deep)";
+      return;
+    }
+    const esc = x => x.replace(/[&<>"]/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
+    $("vOut").innerHTML = "✓ Valid. Pay <b>" + esc(n) + "</b> " + pay(tier) + " (" + tier + " video" + (tier > 1 ? "s" : "") + ")" +
+      (old ? " · code is from before video 1 changed" : "") +
+      (ref ? "<br>➕ Referred by <b>" + ref + "</b>: pay " + ref + " " + CONFIG.referralBonus + " (once for " + esc(n) + ")" : "");
+    $("vOut").style.color = "var(--mint)";
   });
 }
 
